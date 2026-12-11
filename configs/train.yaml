@@ -1,0 +1,19 @@
+# Fine-tuning recipe for a single-class detector (see README).
+# Any key can be overridden from the CLI:  yolo-detector train --set epochs=10 --set batch=8
+model: yolo11n.pt          # COCO-pretrained nano model; use yolo11s.pt for more accuracy
+data: data/coco-cup/data.yaml
+epochs: 60
+imgsz: 640
+batch: 16                  # moderate batch: ~3 GB of VRAM for yolo11n at 640 px
+device: 0                  # GPU index, or "cpu"
+workers: 4
+patience: 20               # early stopping (epochs without improvement)
+seed: 0
+project: runs
+name: cup-yolo11n
+hyperparameters:           # passed through to Ultralytics as-is
+  optimizer: AdamW
+  lr0: 0.002
+  cos_lr: true
+  close_mosaic: 10
+  plots: true
