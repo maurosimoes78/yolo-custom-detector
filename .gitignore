@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Datasets, training runs and model weights are never committed
+data/
+datasets/
+runs/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.zip
+
+# Media
+*.mp4
+*.avi
+*.mov
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

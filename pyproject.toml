@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yolo-custom-detector"
+version = "0.1.0"
+description = "Custom single-class object detection with YOLO11: dataset tooling, fine-tuning, mAP evaluation and real-time webcam inference."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Mauro Simoes" }]
+dependencies = [
+    "numpy>=1.24",
+    "opencv-python>=4.8",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+yolo = ["ultralytics>=8.3", "onnx>=1.16", "onnxslim>=0.1", "onnxruntime>=1.18"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+yolo-detector = "yolo_detector.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["yolo_detector"]
+known-local-folder = ["conftest"]
