@@ -7,6 +7,7 @@ tests) never import Ultralytics directly.
 
 from __future__ import annotations
 
+import statistics
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -74,13 +75,13 @@ def draw_detections(frame: np.ndarray, detections: Sequence[Detection], fps: flo
 class StreamStats:
     frames: int
     detections: int
-    mean_latency_ms: float
+    median_latency_ms: float
     throughput_fps: float
 
     def __str__(self) -> str:
         return (
             f"{self.frames} frames, {self.detections} detections, "
-            f"{self.mean_latency_ms:.1f} ms/frame detector latency, {self.throughput_fps:.1f} FPS end-to-end"
+            f"{self.median_latency_ms:.1f} ms/frame median detector latency, {self.throughput_fps:.1f} FPS end-to-end"
         )
 
 
@@ -91,28 +92,28 @@ class StreamRunner:
         self._source, self._detector, self._sink, self._max_frames = source, detector, sink, max_frames
 
     def run(self) -> StreamStats:
-        frames = detections = 0
-        detector_time = 0.0
+        detections = 0
+        latencies: list[float] = []
         started = time.perf_counter()
         with self._source:
             try:
                 for frame in self._source:
                     t0 = time.perf_counter()
                     found = self._detector.detect(frame)
-                    detector_time += time.perf_counter() - t0
-                    frames += 1
+                    latencies.append(time.perf_counter() - t0)
                     detections += len(found)
                     elapsed = time.perf_counter() - started
-                    if not self._sink.write(draw_detections(frame, found, frames / elapsed if elapsed else None)):
+                    if not self._sink.write(draw_detections(frame, found, len(latencies) / elapsed)):
                         break
-                    if self._max_frames is not None and frames >= self._max_frames:
+                    if self._max_frames is not None and len(latencies) >= self._max_frames:
                         break
             finally:
                 self._sink.close()
         elapsed = time.perf_counter() - started
+        # The median ignores the one-off warm-up of the first inference (CUDA context, cuDNN autotuning).
         return StreamStats(
-            frames=frames,
+            frames=len(latencies),
             detections=detections,
-            mean_latency_ms=1000.0 * detector_time / frames if frames else 0.0,
-            throughput_fps=frames / elapsed if elapsed and frames else 0.0,
+            median_latency_ms=1000.0 * statistics.median(latencies) if latencies else 0.0,
+            throughput_fps=len(latencies) / elapsed if latencies else 0.0,
         )
